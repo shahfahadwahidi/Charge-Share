@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { AlertTriangle, Check, Clock3, LoaderCircle, MessageSquareText, ShieldAlert, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { DriverBookingActions } from '@/components/driver-booking-actions';
 import { Input } from '@/components/ui/input';
 import { findVisibleBookingConflict } from '@/lib/booking-utils';
 import { dataService } from '@/services/dataService';
@@ -222,6 +223,8 @@ export function BookingThread({
           <div><dt className="text-xs text-muted-foreground">Agreed price</dt><dd className="mt-1 font-mono font-semibold">{booking.agreed_price == null ? 'Not agreed yet' : `Rs. ${booking.agreed_price} / kWh`}</dd></div>
         </dl>
       </section>
+
+      {isDriver && <DriverBookingActions booking={booking} onUpdated={onRefresh} />}
 
       {charger.pricing_mode === 'negotiable' && (
         <section className="rounded-xl border border-border bg-card p-5 sm:p-6" aria-labelledby="negotiation-title" data-testid="negotiation-section">

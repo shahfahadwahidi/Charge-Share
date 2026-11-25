@@ -3,6 +3,7 @@ import { ArrowUpRight, CalendarClock, Clock3, MapPin, RefreshCw } from 'lucide-r
 import { Link } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { DriverBookingActions } from '@/components/driver-booking-actions';
 import { PageHeader } from '@/components/page-header';
 import { useAuth } from '@/context/AuthContext';
 import { dataService } from '@/services/dataService';
@@ -69,27 +70,33 @@ export default function BookingsPage() {
       ) : !error && items.length > 0 ? (
         <section className="grid gap-4 md:grid-cols-2" aria-label="Your booking requests" data-testid="list-driver-bookings">
           {items.map(({ booking, charger }) => (
-            <Link
+            <article
               key={booking.id}
-              to={`/bookings/${booking.id}`}
-              className="group flex min-h-52 flex-col rounded-xl border border-[#303535] bg-[#1B1E1E] p-5 transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="grid gap-4 rounded-xl border border-[#303535] bg-[#1B1E1E] p-5"
               data-testid={`card-driver-booking-${booking.id}`}
             >
-              <div className="flex items-start justify-between gap-3">
-                <span className="font-mono text-[10px] uppercase tracking-[0.15em] text-primary">Booking request</span>
-                <Badge variant="secondary" className={statusClass(booking.status)}>{booking.status}</Badge>
-              </div>
-              <h2 className="mt-4 font-display text-lg font-semibold">{charger?.name ?? 'Charger listing unavailable'}</h2>
-              <p className="mt-1 flex items-start gap-2 text-sm text-muted-foreground"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" />{charger?.location ?? 'This charger may have been removed.'}</p>
-              <div className="mt-4 grid gap-2 border-t border-border pt-3 text-xs text-muted-foreground sm:grid-cols-2">
-                <p className="flex items-start gap-2"><CalendarClock className="mt-0.5 h-3.5 w-3.5 shrink-0" /><span>Starts {dateLabel(booking.start_time)}</span></p>
-                <p className="flex items-start gap-2"><Clock3 className="mt-0.5 h-3.5 w-3.5 shrink-0" /><span>Ends {dateLabel(booking.end_time)}</span></p>
-              </div>
-              <div className="mt-auto flex items-center justify-between pt-4">
-                <span className="font-mono text-sm font-semibold text-foreground">{booking.agreed_price == null ? 'Price not agreed' : `Rs. ${booking.agreed_price} / kWh`}</span>
-                <span className="flex items-center gap-1 text-xs font-medium text-primary">Open thread <ArrowUpRight className="h-3.5 w-3.5" /></span>
-              </div>
-            </Link>
+              <Link
+                to={`/bookings/${booking.id}`}
+                className="group block rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                data-testid={`link-booking-${booking.id}`}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.15em] text-primary">Booking request</span>
+                  <Badge variant="secondary" className={statusClass(booking.status)}>{booking.status}</Badge>
+                </div>
+                <h2 className="mt-4 font-display text-lg font-semibold group-hover:text-primary">{charger?.name ?? 'Charger listing unavailable'}</h2>
+                <p className="mt-1 flex items-start gap-2 text-sm text-muted-foreground"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" />{charger?.location ?? 'This charger may have been removed.'}</p>
+                <div className="mt-4 grid gap-2 border-t border-border pt-3 text-xs text-muted-foreground sm:grid-cols-2">
+                  <p className="flex items-start gap-2"><CalendarClock className="mt-0.5 h-3.5 w-3.5 shrink-0" /><span>Starts {dateLabel(booking.start_time)}</span></p>
+                  <p className="flex items-start gap-2"><Clock3 className="mt-0.5 h-3.5 w-3.5 shrink-0" /><span>Ends {dateLabel(booking.end_time)}</span></p>
+                </div>
+                <div className="mt-4 flex items-center justify-between">
+                  <span className="font-mono text-sm font-semibold text-foreground">{booking.agreed_price == null ? 'Price not agreed' : `Rs. ${booking.agreed_price} / kWh`}</span>
+                  <span className="flex items-center gap-1 text-xs font-medium text-primary">Open thread <ArrowUpRight className="h-3.5 w-3.5" /></span>
+                </div>
+              </Link>
+              <DriverBookingActions booking={booking} onUpdated={() => setReload((value) => value + 1)} />
+            </article>
           ))}
         </section>
       ) : !error && (

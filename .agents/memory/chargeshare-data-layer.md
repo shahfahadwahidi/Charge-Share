@@ -21,6 +21,7 @@ Demo Mode re-implements the security policies and value checks from the SQL so s
 - Charging is **simulated from the browser**: the driver of a confirmed booking writes charging sessions and inserts transactions. **Why:** the user asked, "so our simulated charging session works from the browser". Do not move this to server code or add payment integrations unless asked.
 - Those writes are allowed only while the booking is `confirmed`, so any flow must finish the session and record the payment before marking the booking `completed`.
 - Booking turn order, the three-counteroffer limit, and the owner's minimum-price check are **UI-only guardrails**, not database enforcement. Overlap checks use only bookings visible to the signed-in user, so conflicts with other drivers cannot be guaranteed. **Why:** the user chose these limits for the booking flow.
+- Pre-session booking cancellation is also guarded in the UI by checking that no charging-session row exists; the database policies remain unchanged. **Why:** the user explicitly kept policy changes out of the simulated-session task.
 
 **How to apply:** disclose these limitations in booking screens; do not claim the checks are secure server enforcement or add server-side rules, policies, or triggers unless the user changes direction.
 
