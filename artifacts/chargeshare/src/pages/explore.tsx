@@ -1,89 +1,118 @@
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, MapPin, Clock, Zap, Handshake, ArrowRight } from 'lucide-react';
+import { ArrowUpRight, MapPin, Search, SlidersHorizontal, Zap, PlugZap, RefreshCw, Handshake } from 'lucide-react';
 import { PageHeader } from '@/components/page-header';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { AboutPreview } from '@/components/about-preview';
+import { Badge } from '@/components/ui/badge';
+import { dataService } from '@/services/dataService';
+import { isDataServiceError } from '@/services/errors';
+import type { Charger, PricingMode } from '@/types/database';
 
-const STEPS = [
-  { icon: MapPin, title: 'Find nearby', body: 'Home chargers shared by people on your streets, not just highway stations.' },
-  { icon: Handshake, title: 'Agree on terms', body: 'Propose a time window and price. The owner accepts, counters or declines.' },
-  { icon: Zap, title: 'Plug in', body: 'Arrive, charge, and leave. Session details land in your history.' },
-];
+type PricingFilter = 'all' | PricingMode;
+type ConnectorFilter = 'all' | 'Type 2' | 'CCS2' | 'CHAdeMO';
 
-export default function ExplorePage() {
-  return (
-    <div className="grid gap-8">
-      <PageHeader eyebrow="Driver · Explore" title="Charge close to home" description="Explore will surface neighbors' chargers around you. Search and the map aren't built yet — here's the frame they'll live in." docTitle="Explore" actions={<AboutPreview />} />
+function ChargerSkeleton({ index }: { index: number }) {
+  return <div className="min-h-52 animate-pulse rounded-xl border border-[#303535] bg-[#1B1E1E] p-5" aria-hidden="true" data-testid={`skeleton-charger-${index}`}>
+    <div className="h-3 w-24 rounded bg-white/10" /><div className="mt-5 h-5 w-3/5 rounded bg-white/10" />
+    <div className="mt-3 h-3 w-4/5 rounded bg-white/10" /><div className="mt-8 h-px bg-white/10" />
+    <div className="mt-4 flex gap-2"><div className="h-6 w-20 rounded-full bg-white/10" /><div className="h-6 w-24 rounded-full bg-white/10" /></div>
+  </div>;
+}
 
-      <Card className="cs-rise relative overflow-hidden [animation-delay:60ms]">
-        <div className="cs-grid absolute inset-0 opacity-70" aria-hidden />
-        <div className="relative grid gap-6 p-5 sm:p-8 lg:grid-cols-[1.3fr_1fr] lg:items-center">
-          <div>
-            <label htmlFor="explore-search" className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">Where are you charging?</label>
-            <div className="relative mt-3">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input id="explore-search" disabled placeholder="Address or neighborhood" className="h-12 pl-10 text-[15px]" aria-describedby="explore-search-note" data-testid="input-explore-search" />
-            </div>
-            <p id="explore-search-note" className="mt-2.5 text-[13px] text-muted-foreground">Search isn't available in this preview.</p>
-            <div className="mt-5 flex flex-wrap gap-2">
-              <Badge variant="secondary"><Clock />Time window</Badge>
-              <Badge variant="secondary"><Zap />Connector</Badge>
-              <Badge variant="secondary"><MapPin />Distance</Badge>
-            </div>
-          </div>
-          <div className="relative hidden aspect-[4/3] rounded-lg border border-border bg-background/60 sm:block" aria-hidden>
-            <svg viewBox="0 0 200 150" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
-              <path d="M0 95 C50 80 70 110 120 90 S180 60 200 70" stroke="hsl(180 4% 20%)" strokeWidth="6" fill="none" />
-              <path d="M70 0 L85 150" stroke="hsl(180 4% 18%)" strokeWidth="4" />
-              <path d="M150 0 L140 150" stroke="hsl(180 4% 16%)" strokeWidth="3" />
-            </svg>
-            <span className="absolute left-[38%] top-[56%] flex h-4 w-4 items-center justify-center"><span className="absolute h-4 w-4 rounded-full bg-primary/30 cs-pulse" /><span className="h-2 w-2 rounded-full bg-primary" /></span>
-            <span className="absolute bottom-3 left-3 font-mono text-[10.5px] uppercase tracking-[0.12em] text-muted-foreground">Map placeholder</span>
-          </div>
-        </div>
-      </Card>
-
-      <section className="cs-rise [animation-delay:120ms]">
-        <h2 className="mb-4 font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">How sharing works</h2>
-        <ol className="grid gap-px overflow-hidden rounded-xl border border-border bg-border md:grid-cols-3">
-          {STEPS.map(({ icon: Icon, title, body }, i) => (
-            <li key={title} className="bg-card p-5 sm:p-6">
-              <div className="flex items-center justify-between">
-                <Icon className="h-5 w-5 text-primary" strokeWidth={1.75} />
-                <span className="font-mono text-xs text-muted-foreground">{String(i + 1).padStart(2, '0')}</span>
-              </div>
-              <h3 className="mt-6 font-display text-base font-semibold">{title}</h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{body}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <div className="cs-rise grid gap-4 md:grid-cols-[1fr_1.4fr] [animation-delay:180ms]">
-        <Card interactive>
-          <CardHeader>
-            <CardTitle>Your sessions</CardTitle>
-            <CardDescription>Upcoming bookings and past charges live in their own spaces.</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-wrap gap-2">
-            <Button asChild variant="outline" size="sm"><Link to="/bookings" data-testid="link-explore-bookings">Bookings</Link></Button>
-            <Button asChild variant="outline" size="sm"><Link to="/history" data-testid="link-explore-history">History</Link></Button>
-          </CardContent>
-        </Card>
-        <Card interactive className="relative overflow-hidden">
-          <div className="absolute inset-x-0 top-0 h-px cs-gradient" aria-hidden />
-          <CardHeader>
-            <CardTitle>Have a charger at home?</CardTitle>
-            <CardDescription>Switch to the Owner view to see where listings, offers and earnings will be managed.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button asChild size="sm"><Link to="/owner/dashboard" data-testid="link-explore-owner">Open owner view <ArrowRight /></Link></Button>
-          </CardContent>
-        </Card>
+function ChargerCard({ charger }: { charger: Charger }) {
+  return <Link to={`/chargers/${charger.id}`} className="group relative flex min-h-56 flex-col rounded-xl border border-[#303535] bg-[#1B1E1E] p-5 transition-[border-color,transform,background-color] duration-200 hover:-translate-y-0.5 hover:border-primary/50 hover:bg-[#202424] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" data-testid={`card-charger-${charger.id}`}>
+    <div className="flex items-start justify-between gap-3">
+      <span className="font-mono text-[10px] uppercase tracking-[0.15em] text-primary">Home charger</span>
+      <ArrowUpRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
+    </div>
+    <h2 className="mt-4 font-display text-[19px] font-semibold leading-tight" data-testid={`text-charger-name-${charger.id}`}>{charger.name}</h2>
+    <p className="mt-2 flex items-start gap-2 text-sm leading-relaxed text-muted-foreground" data-testid={`text-charger-location-${charger.id}`}><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary/80" />{charger.location}</p>
+    <div className="mt-auto pt-5">
+      <div className="mb-4 flex items-center gap-4 border-t border-white/10 pt-4 text-sm">
+        <span className="flex items-center gap-1.5 text-foreground"><Zap className="h-4 w-4 text-primary" />{charger.power_kw} kW</span>
+        <span className="flex items-center gap-1.5 text-muted-foreground"><PlugZap className="h-4 w-4" />{charger.connector_type}</span>
+        <span className="ml-auto font-mono text-[15px] font-semibold text-foreground">Rs. {charger.price_per_kwh}<span className="text-xs font-normal text-muted-foreground">/kWh</span></span>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Badge variant="secondary" className={charger.pricing_mode === 'negotiable' ? 'border border-primary/20 bg-primary/10 text-primary' : 'border border-white/10 bg-white/[0.04] text-foreground/80'}>{charger.pricing_mode === 'negotiable' ? <Handshake /> : null}{charger.pricing_mode === 'negotiable' ? 'Negotiable' : 'Fixed price'}</Badge>
+        <Badge variant="secondary" className={charger.availability ? 'border border-emerald-400/20 bg-emerald-400/10 text-emerald-300' : 'border border-white/10 bg-white/[0.04] text-muted-foreground'}>{charger.availability ? 'Available now' : 'Unavailable'}</Badge>
       </div>
     </div>
-  );
+  </Link>;
+}
+
+export default function ExplorePage() {
+  const [chargers, setChargers] = useState<Charger[]>([]);
+  const [search, setSearch] = useState('');
+  const [pricing, setPricing] = useState<PricingFilter>('all');
+  const [connector, setConnector] = useState<ConnectorFilter>('all');
+  const [availableOnly, setAvailableOnly] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [reload, setReload] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError('');
+    dataService.chargers.list({
+      ...(connector !== 'all' ? { connectorType: connector } : {}),
+      ...(pricing !== 'all' ? { pricingMode: pricing } : {}),
+      ...(availableOnly ? { availableOnly: true } : {}),
+    }).then((result) => { if (active) setChargers(result); })
+      .catch((reason: unknown) => { if (active) setError(isDataServiceError(reason) ? reason.message : 'Chargers could not be loaded. Check your connection and retry.'); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [connector, pricing, availableOnly, reload]);
+
+  const filtered = useMemo(() => {
+    const needle = search.trim().toLocaleLowerCase();
+    if (!needle) return chargers;
+    return chargers.filter((charger) => `${charger.name} ${charger.location}`.toLocaleLowerCase().includes(needle));
+  }, [chargers, search]);
+
+  return <div className="grid gap-7">
+    <PageHeader eyebrow="Driver · Explore" title="A charge around the corner." description="Home chargers shared by people nearby. Compare the details, then choose the one that fits your route." docTitle="Explore chargers" />
+    <section aria-label="Search and filter chargers" className="rounded-xl border border-border bg-card p-4 sm:p-5">
+      <label htmlFor="explore-search" className="mb-2 block font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Search neighborhood or charger</label>
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <Input id="explore-search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Try Hayatabad, Gulberg, or a charger name" className="h-11 pl-10" data-testid="input-explore-search" />
+      </div>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto] lg:items-end">
+        <label className="grid gap-1.5 text-xs text-muted-foreground">Pricing mode
+          <select value={pricing} onChange={(event) => setPricing(event.target.value as PricingFilter)} className="h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring" data-testid="select-pricing-mode">
+            <option value="all">All pricing</option><option value="negotiable">Negotiable</option><option value="fixed">Fixed</option>
+          </select>
+        </label>
+        <label className="grid gap-1.5 text-xs text-muted-foreground">Connector type
+          <select value={connector} onChange={(event) => setConnector(event.target.value as ConnectorFilter)} className="h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring" data-testid="select-connector-type">
+            <option value="all">All connectors</option><option value="Type 2">Type 2</option><option value="CCS2">CCS2</option><option value="CHAdeMO">CHAdeMO</option>
+          </select>
+        </label>
+        <label className="flex h-10 cursor-pointer items-center gap-2.5 rounded-md border border-border px-3 text-sm text-foreground hover:bg-foreground/[0.03]">
+          <input type="checkbox" checked={availableOnly} onChange={(event) => setAvailableOnly(event.target.checked)} className="h-4 w-4 accent-[hsl(var(--primary))]" data-testid="checkbox-available-only" />
+          Available only
+        </label>
+      </div>
+      <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-xs text-muted-foreground">
+        <span className="flex items-center gap-1.5"><SlidersHorizontal className="h-3.5 w-3.5" />Filters update live</span>
+        <span data-testid="text-charger-count">{loading ? 'Finding chargers…' : `${filtered.length} ${filtered.length === 1 ? 'charger' : 'chargers'}`}</span>
+      </div>
+    </section>
+
+    {error && <div role="alert" className="flex flex-col gap-3 rounded-lg border border-destructive/30 bg-destructive/10 p-4 sm:flex-row sm:items-center sm:justify-between" data-testid="text-explore-error">
+      <p className="text-sm text-destructive">{error}</p><Button variant="outline" size="sm" onClick={() => setReload((value) => value + 1)} data-testid="button-retry-chargers"><RefreshCw />Try again</Button>
+    </div>}
+    {loading ? <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{[0, 1, 2, 3, 4, 5].map((index) => <ChargerSkeleton key={index} index={index} />)}</div>
+      : !error && filtered.length > 0 ? <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-label="Available neighborhood chargers" data-testid="grid-chargers">{filtered.map((charger) => <ChargerCard key={charger.id} charger={charger} />)}</section>
+        : !error && <div className="rounded-xl border border-dashed border-border bg-card/60 px-5 py-12 text-center" data-testid="empty-chargers">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-accent text-primary"><Search className="h-5 w-5" /></div>
+          <h2 className="mt-4 font-display text-lg font-semibold">{search ? 'No chargers match that search' : 'No chargers match these filters'}</h2>
+          <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">{search ? 'Try a nearby neighborhood or clear your search to see the full local network.' : 'Adjust the connector or pricing filters to see more neighborhood options.'}</p>
+          {search && <Button variant="outline" size="sm" className="mt-5" onClick={() => setSearch('')} data-testid="button-clear-search">Clear search</Button>}
+        </div>}
+    <p className="text-xs text-muted-foreground">Listings are shared by local charger owners. Confirm access details with the owner before setting out.</p>
+  </div>;
 }

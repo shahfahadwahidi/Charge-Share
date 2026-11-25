@@ -6,8 +6,8 @@ import { Badge } from '@/components/ui/badge';
 import { isDemoMode } from '@/services/dataService';
 import { cn } from '@/lib/utils';
 
-const READY = ['Responsive shell: sidebar, compact rail, mobile tabs', 'Driver and Owner navigation views', 'Design system primitives', 'Route structure and page titles', 'Data layer: Supabase, with a Demo Mode fallback'];
-const NEXT = ['Accounts and sign-in', 'Charger listings and map search', 'Bookings, offers and payouts'];
+const READY = ['Responsive shell: sidebar, compact rail, mobile tabs', 'Driver and Owner navigation views', 'Sign-in, sign-up and saved profiles', 'Searchable charger listings and details', 'Supabase data with a Demo Mode fallback'];
+const NEXT = ['Booking and offer requests', 'Charging sessions and transaction records', 'Owner listing management and payouts'];
 
 export function AboutPreview({ variant = 'badge', className }: { variant?: 'badge' | 'icon' | 'row'; className?: string }) {
   const [open, setOpen] = useState(false);
@@ -36,7 +36,7 @@ export function AboutPreview({ variant = 'badge', className }: { variant?: 'badg
       onOpenChange={setOpen}
       trigger={trigger}
       title="About this preview"
-      description="You're looking at ChargeShare's foundation — the structure every feature will be built on."
+      description="ChargeShare is ready for account access and charger discovery, with more marketplace flows planned next."
       footer={
         <ModalClose asChild>
           <Button data-testid="button-about-done">Got it</Button>
@@ -64,7 +64,7 @@ export function AboutPreview({ variant = 'badge', className }: { variant?: 'badg
           {isDemoMode
             ? 'Running in Demo Mode: sample data is kept in this browser only and nothing is sent to a server.'
             : 'Connected to Supabase: data is stored in your Supabase project.'}{' '}
-          The Driver / Owner switch only changes what you see — it doesn't grant access to anything.
+          Switching between Driver and Owner saves your preferred view; it does not grant access to another user's chargers.
         </p>
       </div>
     </Modal>

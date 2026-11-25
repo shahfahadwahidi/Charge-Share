@@ -38,7 +38,7 @@ A responsive peer-to-peer EV charging marketplace: drivers book time on a neighb
 
 ## Product
 
-Navigation shell with Driver and Owner views and placeholder pages. The database schema and data layer exist; sign-in, charger browsing, bookings and offers are not built into the screens yet.
+ Protected Driver and Owner workspaces, sign-up/sign-in, persistent profiles, a saved role switch, searchable/filterable charger listings, and charger details are live. Booking, offers, session execution, and owner management screens remain future work.
 
 ## User preferences
 
