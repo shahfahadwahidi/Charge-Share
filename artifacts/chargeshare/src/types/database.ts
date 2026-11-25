@@ -315,6 +315,10 @@ export type Database = {
         Args: { p_booking_id: string };
         Returns: boolean;
       };
+      is_confirmed_booking_driver: {
+        Args: { p_booking_id: string };
+        Returns: boolean;
+      };
     };
     Enums: {
       [_ in never]: never;

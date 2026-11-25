@@ -15,10 +15,14 @@ Demo Mode re-implements the security policies and value checks from the SQL so s
 
 **How to apply:** a table change touches four places together (schema SQL, database types, Supabase backend, demo backend); a sample-charger change touches both the seed SQL and the demo seed.
 
+## Access rules the user chose
+
+- Any signed-in user can read all profiles, so drivers and owners see each other's names. **Why:** the user asked, replacing the earlier own-row-only rule. Email is exposed as a side effect; the user was told.
+- Charging is **simulated from the browser**: the driver of a confirmed booking writes charging sessions and inserts transactions. **Why:** the user asked, "so our simulated charging session works from the browser". Do not move this to server code or add payment integrations unless asked.
+- Those writes are allowed only while the booking is `confirmed`, so any flow must finish the session and record the payment before marking the booking `completed`.
+
 ## Decisions the user has not yet confirmed
 
-- Charging sessions and transactions are read-only from the browser (no write policies); writing them is left for trusted server code. Loosen only if the user asks.
-- Profiles are readable only by their owner (as the user specified), so the other party's name is not visible on chargers or bookings.
 - Demo Mode starts signed out and never checks or stores passwords.
 
 ## Standing scope rule

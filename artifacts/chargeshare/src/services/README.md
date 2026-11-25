@@ -46,5 +46,10 @@ Both backends return the row types from `src/types/database.ts` and throw
   and both backends together.
 - A change to the sample chargers means changing `supabase/seed.sql` and
   `demo/demoSeed.ts` together.
-- Charging sessions and transactions are read-only from the app. Writing them
-  belongs in trusted server code, not in the browser.
+- Any signed-in user can read profiles (names of the other side). Email is
+  readable too.
+- Charging sessions and transactions can be read by both sides of a booking and
+  written only by the driver while the booking is `confirmed` (simulated
+  charging). Finish the session and record the payment before marking the
+  booking `completed`. The figures are driver-supplied, so this is not suitable
+  for real payments.

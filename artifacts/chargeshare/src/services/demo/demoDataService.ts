@@ -12,13 +12,17 @@
  */
 import {
   BOOKING_STATUSES,
+  CHARGING_SESSION_STATUSES,
   OFFER_STATUSES,
+  PAYMENT_STATUSES,
   PRICING_MODES,
   USER_ROLES,
   type Booking,
   type Charger,
+  type ChargingSession,
   type Offer,
   type Profile,
+  type Transaction,
 } from '@/types/database';
 import type { ChargerPatch, DataService, NewCharger } from '../dataService';
 import { DataServiceError } from '../errors';
@@ -94,6 +98,11 @@ function findBookingForUser(db: DemoDatabase, bookingId: string, userId: string)
   return booking && isParticipant(db, booking, userId) ? booking : null;
 }
 
+/** Same test as the `is_confirmed_booking_driver` function in schema.sql. */
+function isConfirmedBookingDriver(db: DemoDatabase, bookingId: string, userId: string): boolean {
+  return db.bookings.some((booking) => booking.id === bookingId && booking.driver_id === userId && booking.status === 'confirmed');
+}
+
 /* ------------------------------------------------------------------ */
 /* Value rules (mirror the CHECK constraints)                          */
 /* ------------------------------------------------------------------ */
@@ -140,6 +149,22 @@ function checkBooking(booking: Booking): Booking {
   }
   if (!BOOKING_STATUSES.includes(booking.status)) invalid('Unknown booking status.');
   return booking;
+}
+
+function checkSession(session: ChargingSession): ChargingSession {
+  if (requireNumber(session.energy_kwh, 'Energy') < 0) invalid('Energy cannot be negative.');
+  const minutes = requireNumber(session.duration_minutes, 'Duration');
+  if (!Number.isInteger(minutes) || minutes < 0) invalid('Duration must be 0 or a positive whole number of minutes.');
+  if (requireNumber(session.total_cost, 'Total cost') < 0) invalid('Total cost cannot be negative.');
+  if (!CHARGING_SESSION_STATUSES.includes(session.status)) invalid("Session status must be 'active' or 'completed'.");
+  return session;
+}
+
+function checkTransaction(transaction: Transaction): Transaction {
+  if (requireNumber(transaction.amount, 'Amount') < 0) invalid('Amount cannot be negative.');
+  if (requireNumber(transaction.commission, 'Commission') < 0) invalid('Commission cannot be negative.');
+  if (!PAYMENT_STATUSES.includes(transaction.payment_status)) invalid("Payment status must be 'pending' or 'completed'.");
+  return transaction;
 }
 
 /** Copy only the charger fields a caller is allowed to set. */
@@ -226,6 +251,19 @@ export function createDemoDataService(): DataService {
     },
 
     profiles: {
+      async getById(id) {
+        const db = readDemoDatabase();
+        if (!currentProfile(db)) return null;
+        return db.profiles.find((profile) => profile.id === id) ?? null;
+      },
+
+      async listByIds(ids) {
+        const db = readDemoDatabase();
+        if (!currentProfile(db)) return [];
+        const wanted = new Set(ids);
+        return db.profiles.filter((profile) => wanted.has(profile.id));
+      },
+
       async updateMine(patch) {
         const db = readDemoDatabase();
         const profile = requireProfile(db);
@@ -441,6 +479,48 @@ export function createDemoDataService(): DataService {
         if (!profile || !findBookingForUser(db, bookingId, profile.id)) return [];
         return db.charging_sessions.filter((session) => session.booking_id === bookingId).sort(byCreatedAt);
       },
+
+      async create(input) {
+        const db = readDemoDatabase();
+        const driver = requireProfile(db);
+        if (!isConfirmedBookingDriver(db, input.booking_id, driver.id)) {
+          throw new DataServiceError('forbidden', 'Only the driver of a confirmed booking can start a charging session.');
+        }
+        const session = checkSession({
+          id: newId(),
+          booking_id: input.booking_id,
+          energy_kwh: input.energy_kwh ?? 0,
+          duration_minutes: input.duration_minutes ?? 0,
+          total_cost: input.total_cost ?? 0,
+          status: input.status ?? 'active',
+          created_at: now(),
+        });
+        db.charging_sessions.push(session);
+        writeDemoDatabase(db);
+        return session;
+      },
+
+      async update(id, patch) {
+        const db = readDemoDatabase();
+        const driver = requireProfile(db);
+        const index = db.charging_sessions.findIndex((session) => session.id === id);
+        if (index === -1 || !isConfirmedBookingDriver(db, db.charging_sessions[index].booking_id, driver.id)) {
+          throw new DataServiceError(
+            'not_found',
+            "Charging session not found, or it doesn't belong to a confirmed booking of yours.",
+          );
+        }
+        const updated = checkSession({
+          ...db.charging_sessions[index],
+          ...(patch.energy_kwh !== undefined && { energy_kwh: patch.energy_kwh }),
+          ...(patch.duration_minutes !== undefined && { duration_minutes: patch.duration_minutes }),
+          ...(patch.total_cost !== undefined && { total_cost: patch.total_cost }),
+          ...(patch.status !== undefined && { status: patch.status }),
+        });
+        db.charging_sessions[index] = updated;
+        writeDemoDatabase(db);
+        return updated;
+      },
     },
 
     transactions: {
@@ -449,6 +529,25 @@ export function createDemoDataService(): DataService {
         const profile = currentProfile(db);
         if (!profile || !findBookingForUser(db, bookingId, profile.id)) return [];
         return db.transactions.filter((transaction) => transaction.booking_id === bookingId).sort(byCreatedAt);
+      },
+
+      async create(input) {
+        const db = readDemoDatabase();
+        const driver = requireProfile(db);
+        if (!isConfirmedBookingDriver(db, input.booking_id, driver.id)) {
+          throw new DataServiceError('forbidden', 'Only the driver of a confirmed booking can record its payment.');
+        }
+        const transaction = checkTransaction({
+          id: newId(),
+          booking_id: input.booking_id,
+          amount: input.amount,
+          commission: input.commission ?? 0,
+          payment_status: input.payment_status ?? 'pending',
+          created_at: now(),
+        });
+        db.transactions.push(transaction);
+        writeDemoDatabase(db);
+        return transaction;
       },
     },
   };

@@ -121,6 +121,19 @@ export function createSupabaseDataService(client: ChargeShareSupabaseClient): Da
     },
 
     profiles: {
+      async getById(id) {
+        const { data, error } = await client.from('profiles').select('*').eq('id', id).maybeSingle();
+        if (error) throw fromPostgrest(error);
+        return data;
+      },
+
+      async listByIds(ids) {
+        if (ids.length === 0) return [];
+        const { data, error } = await client.from('profiles').select('*').in('id', ids);
+        if (error) throw fromPostgrest(error);
+        return data;
+      },
+
       async updateMine(patch) {
         const userId = await requireUserId();
         const columns: TablesUpdate<'profiles'> = {};
@@ -332,6 +345,41 @@ export function createSupabaseDataService(client: ChargeShareSupabaseClient): Da
         if (error) throw fromPostgrest(error);
         return data;
       },
+
+      async create(input) {
+        await requireUserId();
+        const { data, error } = await client
+          .from('charging_sessions')
+          .insert({
+            booking_id: input.booking_id,
+            energy_kwh: input.energy_kwh ?? 0,
+            duration_minutes: input.duration_minutes ?? 0,
+            total_cost: input.total_cost ?? 0,
+            status: input.status ?? 'active',
+          })
+          .select()
+          .single();
+        if (error) throw fromPostgrest(error);
+        return data;
+      },
+
+      async update(id, patch) {
+        await requireUserId();
+        const notFound = "Charging session not found, or it doesn't belong to a confirmed booking of yours.";
+        const columns: TablesUpdate<'charging_sessions'> = {};
+        if (patch.energy_kwh !== undefined) columns.energy_kwh = patch.energy_kwh;
+        if (patch.duration_minutes !== undefined) columns.duration_minutes = patch.duration_minutes;
+        if (patch.total_cost !== undefined) columns.total_cost = patch.total_cost;
+        if (patch.status !== undefined) columns.status = patch.status;
+        if (Object.keys(columns).length === 0) {
+          const { data, error } = await client.from('charging_sessions').select('*').eq('id', id).single();
+          if (error) throw fromPostgrest(error, notFound);
+          return data;
+        }
+        const { data, error } = await client.from('charging_sessions').update(columns).eq('id', id).select().single();
+        if (error) throw fromPostgrest(error, notFound);
+        return data;
+      },
     },
 
     transactions: {
@@ -342,6 +390,22 @@ export function createSupabaseDataService(client: ChargeShareSupabaseClient): Da
           .eq('booking_id', bookingId)
           .order('created_at', { ascending: true })
           .order('id', { ascending: true });
+        if (error) throw fromPostgrest(error);
+        return data;
+      },
+
+      async create(input) {
+        await requireUserId();
+        const { data, error } = await client
+          .from('transactions')
+          .insert({
+            booking_id: input.booking_id,
+            amount: input.amount,
+            commission: input.commission ?? 0,
+            payment_status: input.payment_status ?? 'pending',
+          })
+          .select()
+          .single();
         if (error) throw fromPostgrest(error);
         return data;
       },

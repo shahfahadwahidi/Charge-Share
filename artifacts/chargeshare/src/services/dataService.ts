@@ -26,8 +26,10 @@ import type {
   BookingStatus,
   Charger,
   ChargingSession,
+  ChargingSessionStatus,
   Offer,
   OfferStatus,
+  PaymentStatus,
   PricingMode,
   Profile,
   Transaction,
@@ -121,6 +123,30 @@ export interface OfferPatch {
   status: OfferStatus;
 }
 
+/** Start a charging session. Figures default to 0 and status to 'active'. */
+export interface NewChargingSession {
+  booking_id: string;
+  energy_kwh?: number;
+  duration_minutes?: number;
+  total_cost?: number;
+  status?: ChargingSessionStatus;
+}
+
+export interface ChargingSessionPatch {
+  energy_kwh?: number;
+  duration_minutes?: number;
+  total_cost?: number;
+  status?: ChargingSessionStatus;
+}
+
+/** Record the payment for a booking. Commission defaults to 0 and status to 'pending'. */
+export interface NewTransaction {
+  booking_id: string;
+  amount: number;
+  commission?: number;
+  payment_status?: PaymentStatus;
+}
+
 /* ------------------------------------------------------------------ */
 /* Contract                                                            */
 /* ------------------------------------------------------------------ */
@@ -139,6 +165,10 @@ export interface DataService {
   };
 
   profiles: {
+    /** Any signed-in user can read any profile (to show the other side's name). Null when signed out or missing. */
+    getById(id: string): Promise<Profile | null>;
+    /** Several profiles at once, e.g. the owners of a list of chargers. Order is not guaranteed. */
+    listByIds(ids: string[]): Promise<Profile[]>;
     /** Update your own profile. */
     updateMine(patch: ProfilePatch): Promise<Profile>;
   };
@@ -176,16 +206,23 @@ export interface DataService {
   };
 
   /**
-   * Charging sessions and transactions are read-only from the app. They hold
-   * energy, cost and payment figures, so they are meant to be written by
-   * trusted server code, not by a browser.
+   * Charging sessions and transactions support the simulated charging flow.
+   * Both sides of a booking can read them. Only the DRIVER of a booking whose
+   * status is 'confirmed' can write them, so finish the session and record the
+   * payment before marking the booking 'completed'.
    */
   chargingSessions: {
     listForBooking(bookingId: string): Promise<ChargingSession[]>;
+    /** Driver of a confirmed booking only. */
+    create(input: NewChargingSession): Promise<ChargingSession>;
+    /** Driver of the session's booking, while that booking is still confirmed. */
+    update(id: string, patch: ChargingSessionPatch): Promise<ChargingSession>;
   };
 
   transactions: {
     listForBooking(bookingId: string): Promise<Transaction[]>;
+    /** Driver of a confirmed booking only. */
+    create(input: NewTransaction): Promise<Transaction>;
   };
 }
 

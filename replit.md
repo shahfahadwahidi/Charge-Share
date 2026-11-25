@@ -33,7 +33,8 @@ A responsive peer-to-peer EV charging marketplace: drivers book time on a neighb
 - Data lives in the user's own Supabase project, not the built-in Postgres/API server. The SQL files are pasted into the Supabase SQL Editor by hand.
 - Without `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY` (or `VITE_SUPABASE_PUBLISHABLE_KEY`) the app runs in Demo Mode: localStorage data that follows the same access rules as the database policies.
 - Pages read and write data only through `dataService`; they never touch Supabase or localStorage directly.
-- Charging sessions and transactions are read-only from the browser; writing them is reserved for trusted server code.
+- Charging is simulated: the driver of a confirmed booking writes the charging session and transaction from the browser (driver-supplied figures, not suitable for real payments).
+- Any signed-in user can read profiles (including email) so the two sides can see each other's names.
 
 ## Product
 
@@ -48,6 +49,7 @@ Navigation shell with Driver and Owner views and placeholder pages. The database
 ## Gotchas
 
 - A table change must update `supabase/schema.sql`, `src/types/database.ts` and both data backends together; sample chargers live in both `supabase/seed.sql` and `src/services/demo/demoSeed.ts`.
+- Session and transaction writes are only allowed while the booking is `confirmed`: finish the session and record the payment before marking the booking `completed`.
 - `VITE_` settings are read when the app starts or builds: restart the web workflow (and republish) after changing them. Never put the Supabase service-role key in a `VITE_` variable.
 
 ## Pointers

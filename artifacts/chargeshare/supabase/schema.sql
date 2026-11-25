@@ -166,10 +166,29 @@ as $$
   );
 $$;
 
-revoke execute on function public.is_charger_owner(uuid)       from public, anon;
-revoke execute on function public.is_booking_participant(uuid) from public, anon;
-grant  execute on function public.is_charger_owner(uuid)       to authenticated, service_role;
-grant  execute on function public.is_booking_participant(uuid) to authenticated, service_role;
+-- Is the signed-in user the driver of this booking, and is the booking confirmed?
+create or replace function public.is_confirmed_booking_driver(p_booking_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from public.bookings b
+    where b.id = p_booking_id
+      and b.driver_id = (select auth.uid())
+      and b.status = 'confirmed'
+  );
+$$;
+
+revoke execute on function public.is_charger_owner(uuid)            from public, anon;
+revoke execute on function public.is_booking_participant(uuid)      from public, anon;
+revoke execute on function public.is_confirmed_booking_driver(uuid) from public, anon;
+grant  execute on function public.is_charger_owner(uuid)            to authenticated, service_role;
+grant  execute on function public.is_booking_participant(uuid)      to authenticated, service_role;
+grant  execute on function public.is_confirmed_booking_driver(uuid) to authenticated, service_role;
 
 
 -- -----------------------------------------------------------------------------
@@ -237,13 +256,17 @@ alter table public.offers            enable row level security;
 alter table public.charging_sessions enable row level security;
 alter table public.transactions      enable row level security;
 
--- profiles: you can read and update only your own row. ------------------------
+-- profiles: any signed-in user can read profiles, so drivers and owners can see
+-- each other's names. You can update only your own row. ------------------------
+-- Note: this makes every profile column, including email, readable by any
+-- signed-in user.
 -- (Rows are created by the sign-up trigger, so there is no insert policy.)
 
-drop policy if exists "profiles: read own" on public.profiles;
-create policy "profiles: read own"
+drop policy if exists "profiles: read own" on public.profiles; -- older, stricter rule
+drop policy if exists "profiles: signed-in users can view" on public.profiles;
+create policy "profiles: signed-in users can view"
   on public.profiles for select to authenticated
-  using (id = (select auth.uid()));
+  using (true);
 
 drop policy if exists "profiles: update own" on public.profiles;
 create policy "profiles: update own"
@@ -323,20 +346,43 @@ create policy "offers: participants can update"
   using (public.is_booking_participant(booking_id))
   with check (public.is_booking_participant(booking_id));
 
--- charging_sessions and transactions: read-only for both sides of the booking. -
--- There are deliberately no insert/update/delete policies: energy, cost and
--- payment rows must be written by trusted server code (the service role),
--- never straight from a browser.
+-- charging_sessions and transactions ------------------------------------------
+-- Both sides of the booking can view them.
+-- The DRIVER of a CONFIRMED booking can start a session, update it, and record
+-- the payment, so the simulated charging session works from the browser.
+--
+-- Two things to know:
+--   * The figures (energy, cost, amount, commission) are whatever the driver's
+--     browser sends. That is fine for a simulation; real payments need trusted
+--     server code instead.
+--   * These rules only apply while the booking is 'confirmed'. Finish the
+--     session and record the payment BEFORE marking the booking 'completed'.
 
 drop policy if exists "charging_sessions: participants can view" on public.charging_sessions;
 create policy "charging_sessions: participants can view"
   on public.charging_sessions for select to authenticated
   using (public.is_booking_participant(booking_id));
 
+drop policy if exists "charging_sessions: driver of confirmed booking can create" on public.charging_sessions;
+create policy "charging_sessions: driver of confirmed booking can create"
+  on public.charging_sessions for insert to authenticated
+  with check (public.is_confirmed_booking_driver(booking_id));
+
+drop policy if exists "charging_sessions: driver of confirmed booking can update" on public.charging_sessions;
+create policy "charging_sessions: driver of confirmed booking can update"
+  on public.charging_sessions for update to authenticated
+  using (public.is_confirmed_booking_driver(booking_id))
+  with check (public.is_confirmed_booking_driver(booking_id));
+
 drop policy if exists "transactions: participants can view" on public.transactions;
 create policy "transactions: participants can view"
   on public.transactions for select to authenticated
   using (public.is_booking_participant(booking_id));
+
+drop policy if exists "transactions: driver of confirmed booking can create" on public.transactions;
+create policy "transactions: driver of confirmed booking can create"
+  on public.transactions for insert to authenticated
+  with check (public.is_confirmed_booking_driver(booking_id));
 
 
 -- -----------------------------------------------------------------------------
@@ -372,8 +418,11 @@ grant update (start_time, end_time, agreed_price, status)
 grant select, insert on public.offers to authenticated;
 grant update (status) on public.offers to authenticated;
 
-grant select on public.charging_sessions to authenticated;
-grant select on public.transactions      to authenticated;
+grant select, insert on public.charging_sessions to authenticated;
+grant update (energy_kwh, duration_minutes, total_cost, status)
+  on public.charging_sessions to authenticated;
+
+grant select, insert on public.transactions to authenticated;
 
 grant all on
   public.profiles,
