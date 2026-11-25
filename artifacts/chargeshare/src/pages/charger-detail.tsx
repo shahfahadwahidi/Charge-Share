@@ -2,14 +2,17 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, CalendarClock, Check, Clock3, MapPin, PlugZap, RefreshCw, ShieldCheck, Zap } from 'lucide-react';
 import { PageHeader } from '@/components/page-header';
+import { BookingRequestForm } from '@/components/booking-request-form';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { useAuth } from '@/context/AuthContext';
 import { dataService } from '@/services/dataService';
 import { isDataServiceError } from '@/services/errors';
 import type { Charger, Profile } from '@/types/database';
 
 export default function ChargerDetailPage() {
   const { id } = useParams();
+  const { profile } = useAuth();
   const [charger, setCharger] = useState<Charger | null>(null);
   const [owner, setOwner] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -100,10 +103,15 @@ export default function ChargerDetailPage() {
         </div>
         <div className="my-5 border-t border-border" />
         <div className="flex gap-3 text-sm leading-relaxed text-muted-foreground"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><p>Shared by a local owner. Coordinate arrival details before you travel.</p></div>
-        <Button disabled className="mt-6 w-full" size="lg" data-testid="button-book-offer" title="Booking and offers are the next step">
-          {charger.pricing_mode === 'negotiable' ? 'Make an offer' : 'Book charger'}
-        </Button>
-        <p className="mt-2 text-center text-xs text-muted-foreground">Booking requests are coming in a future step.</p>
+        {charger.owner_id === profile?.id ? (
+          <div className="mt-6 rounded-lg border border-border bg-background/60 p-3 text-center text-sm text-muted-foreground" data-testid="text-own-charger">
+            This is your charger. You can’t book your own listing.
+          </div>
+        ) : !charger.availability ? (
+          <Button disabled className="mt-6 w-full" size="lg" data-testid="button-book-offer">Currently unavailable</Button>
+        ) : profile ? (
+          <BookingRequestForm charger={charger} currentUserId={profile.id} />
+        ) : null}
       </aside>
     </div>
   </div>;

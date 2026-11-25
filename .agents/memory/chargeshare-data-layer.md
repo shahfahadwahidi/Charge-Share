@@ -20,6 +20,9 @@ Demo Mode re-implements the security policies and value checks from the SQL so s
 - Any signed-in user can read all profiles, so drivers and owners see each other's names. **Why:** the user asked, replacing the earlier own-row-only rule. Email is exposed as a side effect; the user was told.
 - Charging is **simulated from the browser**: the driver of a confirmed booking writes charging sessions and inserts transactions. **Why:** the user asked, "so our simulated charging session works from the browser". Do not move this to server code or add payment integrations unless asked.
 - Those writes are allowed only while the booking is `confirmed`, so any flow must finish the session and record the payment before marking the booking `completed`.
+- Booking turn order, the three-counteroffer limit, and the owner's minimum-price check are **UI-only guardrails**, not database enforcement. Overlap checks use only bookings visible to the signed-in user, so conflicts with other drivers cannot be guaranteed. **Why:** the user chose these limits for the booking flow.
+
+**How to apply:** disclose these limitations in booking screens; do not claim the checks are secure server enforcement or add server-side rules, policies, or triggers unless the user changes direction.
 
 ## Decisions the user has not yet confirmed
 

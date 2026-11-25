@@ -10,6 +10,7 @@ import { AuthLayout } from '@/layouts/auth-layout';
 import { LoginPage, SignupPage } from '@/pages/auth-placeholder';
 import ExplorePage from '@/pages/explore';
 import BookingsPage from '@/pages/bookings';
+import BookingDetailPage from '@/pages/booking-detail';
 import HistoryPage from '@/pages/history';
 import OwnerDashboardPage from '@/pages/owner-dashboard';
 import OwnerChargersPage from '@/pages/owner-chargers';
@@ -44,6 +45,7 @@ function AppRoutes() {
         <Route path="/explore" element={<Safe><ExplorePage /></Safe>} />
         <Route path="/chargers/:id" element={<Safe><ChargerDetailPage /></Safe>} />
         <Route path="/bookings" element={<Safe><BookingsPage /></Safe>} />
+        <Route path="/bookings/:id" element={<Safe><BookingDetailPage /></Safe>} />
         <Route path="/history" element={<Safe><HistoryPage /></Safe>} />
         <Route path="/owner" element={<Navigate to="/owner/dashboard" replace />} />
         <Route path="/owner/dashboard" element={<Safe><OwnerDashboardPage /></Safe>} />
