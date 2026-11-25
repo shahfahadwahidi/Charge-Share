@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "ChargeShare"
+description = "Responsive peer-to-peer EV charging marketplace foundation with a dark design system, reusable UI primitives, and Driver and Owner navigation shells. Placeholder pages only; no authentication, maps, or business logic."
+version = "1.0.0"
+id = "artifacts/chargeshare"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 24744
+
+[services.development]
+run = "pnpm --filter @workspace/chargeshare run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/chargeshare", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/chargeshare/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24744"
+BASE_PATH = "/"

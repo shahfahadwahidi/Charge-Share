@@ -1,0 +1,1 @@
+- [ChargeShare product direction](chargeshare-product.md) — responsive peer-to-peer EV charging marketplace; web chosen over native mobile.
