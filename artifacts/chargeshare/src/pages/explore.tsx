@@ -1,16 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, MapPin, Search, SlidersHorizontal, Zap, PlugZap, RefreshCw, Handshake } from 'lucide-react';
+import { ArrowUpRight, List, Map as MapIcon, MapPin, Search, SlidersHorizontal, Zap, PlugZap, RefreshCw, Handshake } from 'lucide-react';
 import { PageHeader } from '@/components/page-header';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { ExploreMap } from '@/components/explore-map';
 import { dataService } from '@/services/dataService';
 import { isDataServiceError } from '@/services/errors';
 import type { Charger, PricingMode } from '@/types/database';
+import { cn } from '@/lib/utils';
 
 type PricingFilter = 'all' | PricingMode;
 type ConnectorFilter = 'all' | 'Type 2' | 'CCS2' | 'CHAdeMO';
+type MobileExploreView = 'list' | 'map';
 
 function ChargerSkeleton({ index }: { index: number }) {
   return <div className="min-h-52 animate-pulse rounded-xl border border-[#303535] bg-[#1B1E1E] p-5" aria-hidden="true" data-testid={`skeleton-charger-${index}`}>
@@ -48,6 +51,7 @@ export default function ExplorePage() {
   const [pricing, setPricing] = useState<PricingFilter>('all');
   const [connector, setConnector] = useState<ConnectorFilter>('all');
   const [availableOnly, setAvailableOnly] = useState(false);
+  const [mobileView, setMobileView] = useState<MobileExploreView>('list');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [reload, setReload] = useState(0);
@@ -71,6 +75,14 @@ export default function ExplorePage() {
     if (!needle) return chargers;
     return chargers.filter((charger) => `${charger.name} ${charger.location}`.toLocaleLowerCase().includes(needle));
   }, [chargers, search]);
+
+  function switchMobileView(view: MobileExploreView) {
+    setMobileView(view);
+    requestAnimationFrame(() => {
+      document.getElementById(view === 'map' ? 'explore-map-section' : 'explore-list-section')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
 
   return <div className="grid gap-7">
     <PageHeader eyebrow="Driver · Explore" title="A charge around the corner." description="Home chargers shared by people nearby. Compare the details, then choose the one that fits your route." docTitle="Explore chargers" />
@@ -100,19 +112,64 @@ export default function ExplorePage() {
         <span className="flex items-center gap-1.5"><SlidersHorizontal className="h-3.5 w-3.5" />Filters update live</span>
         <span data-testid="text-charger-count">{loading ? 'Finding chargers…' : `${filtered.length} ${filtered.length === 1 ? 'charger' : 'chargers'}`}</span>
       </div>
+      <div className="mt-3 grid grid-cols-2 gap-2 md:hidden" role="group" aria-label="Explore display">
+        <Button
+          type="button"
+          size="sm"
+          variant={mobileView === 'list' ? 'secondary' : 'ghost'}
+          aria-pressed={mobileView === 'list'}
+          onClick={() => switchMobileView('list')}
+          data-testid="button-explore-list-view"
+        >
+          <List /> List View
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant={mobileView === 'map' ? 'secondary' : 'ghost'}
+          aria-pressed={mobileView === 'map'}
+          onClick={() => switchMobileView('map')}
+          data-testid="button-explore-map-view"
+        >
+          <MapIcon /> Map View
+        </Button>
+      </div>
     </section>
 
     {error && <div role="alert" className="flex flex-col gap-3 rounded-lg border border-destructive/30 bg-destructive/10 p-4 sm:flex-row sm:items-center sm:justify-between" data-testid="text-explore-error">
       <p className="text-sm text-destructive">{error}</p><Button variant="outline" size="sm" onClick={() => setReload((value) => value + 1)} data-testid="button-retry-chargers"><RefreshCw />Try again</Button>
     </div>}
-    {loading ? <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{[0, 1, 2, 3, 4, 5].map((index) => <ChargerSkeleton key={index} index={index} />)}</div>
-      : !error && filtered.length > 0 ? <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-label="Available neighborhood chargers" data-testid="grid-chargers">{filtered.map((charger) => <ChargerCard key={charger.id} charger={charger} />)}</section>
-        : !error && <div className="rounded-xl border border-dashed border-border bg-card/60 px-5 py-12 text-center" data-testid="empty-chargers">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-accent text-primary"><Search className="h-5 w-5" /></div>
-          <h2 className="mt-4 font-display text-lg font-semibold">{search ? 'No chargers match that search' : 'No chargers match these filters'}</h2>
-          <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">{search ? 'Try a nearby neighborhood or clear your search to see the full local network.' : 'Adjust the connector or pricing filters to see more neighborhood options.'}</p>
-          {search && <Button variant="outline" size="sm" className="mt-5" onClick={() => setSearch('')} data-testid="button-clear-search">Clear search</Button>}
-        </div>}
+    <div className="grid items-start gap-4 lg:grid-cols-2">
+      <section
+        id="explore-list-section"
+        className={cn('grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-1', mobileView === 'map' ? 'hidden md:grid' : 'grid')}
+        aria-label="Available neighborhood chargers"
+        data-testid="grid-chargers"
+      >
+        {loading
+          ? [0, 1, 2, 3, 4, 5].map((index) => <ChargerSkeleton key={index} index={index} />)
+          : !error && filtered.length > 0
+            ? filtered.map((charger) => <ChargerCard key={charger.id} charger={charger} />)
+            : !error && <div className="col-span-full rounded-xl border border-dashed border-border bg-card/60 px-5 py-12 text-center" data-testid="empty-chargers">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-accent text-primary"><Search className="h-5 w-5" /></div>
+              <h2 className="mt-4 font-display text-lg font-semibold">{search ? 'No chargers match that search' : 'No chargers match these filters'}</h2>
+              <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">{search ? 'Try a nearby neighborhood or clear your search to see the full local network.' : 'Adjust the connector or pricing filters to see more neighborhood options.'}</p>
+              {search && <Button variant="outline" size="sm" className="mt-5" onClick={() => setSearch('')} data-testid="button-clear-search">Clear search</Button>}
+            </div>}
+      </section>
+      <div
+        id="explore-map-section"
+        className={cn('scroll-mt-20', mobileView === 'list' ? 'hidden md:block' : 'block')}
+        data-testid="explore-map-section"
+      >
+        <ExploreMap
+          chargers={error ? [] : filtered}
+          loading={loading}
+          error={Boolean(error)}
+          className="h-[min(68vh,760px)] min-h-[460px] lg:sticky lg:top-5 lg:h-[calc(100vh-8rem)]"
+        />
+      </div>
+    </div>
     <p className="text-xs text-muted-foreground">Listings are shared by local charger owners. Confirm access details with the owner before setting out.</p>
   </div>;
 }
