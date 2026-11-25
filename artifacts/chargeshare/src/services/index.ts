@@ -1,8 +1,26 @@
 /**
- * ChargeShare service layer — intentionally unimplemented.
+ * ChargeShare service layer. See ./README.md.
  *
- * No API client, auth provider or data source exists yet. Do not add mock
- * responses here; wire real services when the backend is defined.
- * See ./README.md for the planned module boundaries.
+ * Import data access from here (or from './dataService'); never import the
+ * Supabase client or the demo store directly from pages or components.
  */
-export {};
+export { dataService, dataMode, isDemoMode } from './dataService';
+export type {
+  BookingPatch,
+  ChargerFilters,
+  ChargerPatch,
+  DataMode,
+  DataService,
+  NewBooking,
+  NewCharger,
+  NewOffer,
+  OfferPatch,
+  ProfilePatch,
+  SignInInput,
+  SignUpInput,
+  SignUpResult,
+} from './dataService';
+export { DataServiceError, isDataServiceError } from './errors';
+export type { DataServiceErrorCode } from './errors';
+export { DEMO_ACCOUNTS } from './demo/demoSeed';
+export { resetDemoData } from './demo/demoDataService';

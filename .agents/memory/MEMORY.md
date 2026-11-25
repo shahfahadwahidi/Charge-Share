@@ -1,1 +1,3 @@
 - [ChargeShare product direction](chargeshare-product.md) — responsive peer-to-peer EV charging marketplace; web chosen over native mobile.
+- [ChargeShare data layer decisions](chargeshare-data-layer.md) — user's own Supabase + Demo Mode fallback; what must stay in sync; "don't change the shell" rule; how to test SQL locally.
+- [Workspace environment quirks](environment-quirks.md) — running python3 silently adds a Python module to the project config; use Node for scripted edits.

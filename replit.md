@@ -1,6 +1,6 @@
-# [Project name]
+# ChargeShare
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+A responsive peer-to-peer EV charging marketplace: drivers book time on a neighbour's home charger, owners earn from idle hours.
 
 ## Run & Operate
 
@@ -22,23 +22,33 @@ _Replace the heading above with the project's name, and this line with one sente
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `artifacts/chargeshare` — the web app (React, Vite, Tailwind, React Router)
+- `artifacts/chargeshare/supabase/schema.sql` — source of truth for the database (tables, sign-up trigger, security policies); `seed.sql` — 5 sample Peshawar chargers
+- `artifacts/chargeshare/src/types/database.ts` — TypeScript types matching the schema
+- `artifacts/chargeshare/src/services` — data layer (`dataService.ts` contract, `supabase/` and `demo/` backends); see its README
+- `artifacts/chargeshare/src/layouts/app-shell.tsx` — sidebar, mobile header, bottom tabs
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- Data lives in the user's own Supabase project, not the built-in Postgres/API server. The SQL files are pasted into the Supabase SQL Editor by hand.
+- Without `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY` (or `VITE_SUPABASE_PUBLISHABLE_KEY`) the app runs in Demo Mode: localStorage data that follows the same access rules as the database policies.
+- Pages read and write data only through `dataService`; they never touch Supabase or localStorage directly.
+- Charging sessions and transactions are read-only from the browser; writing them is reserved for trusted server code.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+Navigation shell with Driver and Owner views and placeholder pages. The database schema and data layer exist; sign-in, charger browsing, bookings and offers are not built into the screens yet.
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+- Do not change the existing UI shell or navigation.
+- Responsive website, not a native mobile app.
+- No emojis in the UI.
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- A table change must update `supabase/schema.sql`, `src/types/database.ts` and both data backends together; sample chargers live in both `supabase/seed.sql` and `src/services/demo/demoSeed.ts`.
+- `VITE_` settings are read when the app starts or builds: restart the web workflow (and republish) after changing them. Never put the Supabase service-role key in a `VITE_` variable.
 
 ## Pointers
 

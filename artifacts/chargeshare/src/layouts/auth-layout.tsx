@@ -1,6 +1,7 @@
 import { Link, Outlet } from 'react-router-dom';
 import { Wordmark } from '@/components/brand';
 import { AboutPreview } from '@/components/about-preview';
+import { DemoModeIndicator } from '@/components/demo-mode-indicator';
 
 export function AuthLayout() {
   return (
@@ -17,8 +18,12 @@ export function AuthLayout() {
       <div className="flex flex-col">
         <div className="flex h-16 items-center justify-between gap-3 px-5 sm:px-8">
           <Link to="/explore" aria-label="ChargeShare home" className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:invisible"><Wordmark /></Link>
-          <AboutPreview />
+          <div className="flex items-center gap-2">
+            <DemoModeIndicator className="hidden sm:inline-flex" />
+            <AboutPreview />
+          </div>
         </div>
+        <div className="flex justify-end px-5 sm:hidden"><DemoModeIndicator /></div>
         <div className="flex flex-1 items-center justify-center px-5 pb-16 sm:px-8">
           <div className="w-full max-w-sm"><Outlet /></div>
         </div>

@@ -6,6 +6,7 @@ import { NAV } from '@/lib/navigation';
 import { Wordmark } from '@/components/brand';
 import { ViewSwitch } from '@/components/view-switch';
 import { AboutPreview } from '@/components/about-preview';
+import { DemoModeIndicator } from '@/components/demo-mode-indicator';
 import { cn } from '@/lib/utils';
 import type { NavItem } from '@/types';
 
@@ -94,6 +95,7 @@ function MobileHeader() {
           <Wordmark />
         </Link>
         <div className="flex items-center gap-1">
+          <DemoModeIndicator className="mr-1" />
           <AboutPreview variant="icon" />
           <NavLink
             to="/profile"
@@ -153,7 +155,8 @@ export function AppShell() {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:text-primary-foreground">Skip to content</a>
       <Sidebar collapsed={collapsed} toggle={toggle} />
       <MobileHeader />
-      <main id="main" className={cn('pb-28 transition-[padding] duration-200 md:pb-0 lg:pl-64', collapsed ? 'md:pl-[72px]' : 'md:pl-64')}>
+      <main id="main" className={cn('relative pb-28 transition-[padding] duration-200 md:pb-0 lg:pl-64', collapsed ? 'md:pl-[72px]' : 'md:pl-64')}>
+        <DemoModeIndicator className="absolute right-8 top-2 hidden md:inline-flex lg:right-12" />
         <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 md:px-8 md:py-10 lg:px-12">
           <Outlet />
         </div>

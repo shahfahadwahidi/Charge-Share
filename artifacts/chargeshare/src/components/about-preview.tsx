@@ -3,9 +3,10 @@ import { Info, Check, Circle } from 'lucide-react';
 import { Modal, ModalClose } from '@/components/ui/modal';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { isDemoMode } from '@/services/dataService';
 import { cn } from '@/lib/utils';
 
-const READY = ['Responsive shell: sidebar, compact rail, mobile tabs', 'Driver and Owner navigation views', 'Design system primitives', 'Route structure and page titles'];
+const READY = ['Responsive shell: sidebar, compact rail, mobile tabs', 'Driver and Owner navigation views', 'Design system primitives', 'Route structure and page titles', 'Data layer: Supabase, with a Demo Mode fallback'];
 const NEXT = ['Accounts and sign-in', 'Charger listings and map search', 'Bookings, offers and payouts'];
 
 export function AboutPreview({ variant = 'badge', className }: { variant?: 'badge' | 'icon' | 'row'; className?: string }) {
@@ -60,7 +61,10 @@ export function AboutPreview({ variant = 'badge', className }: { variant?: 'badg
           </ul>
         </section>
         <p className="rounded-lg border border-border bg-background p-3 text-[13px] leading-relaxed text-muted-foreground">
-          No data is stored or sent anywhere. The Driver / Owner switch only changes what you see — it doesn't grant access to anything.
+          {isDemoMode
+            ? 'Running in Demo Mode: sample data is kept in this browser only and nothing is sent to a server.'
+            : 'Connected to Supabase: data is stored in your Supabase project.'}{' '}
+          The Driver / Owner switch only changes what you see — it doesn't grant access to anything.
         </p>
       </div>
     </Modal>
