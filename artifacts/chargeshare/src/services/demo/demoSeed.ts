@@ -53,6 +53,8 @@ const DEMO_CHARGERS: Charger[] = [
     min_price: 45,
     pricing_mode: 'negotiable',
     availability: true,
+    description: 'A reliable home charger in a quiet residential area of Hayatabad. Available on evenings and weekends. Covered parking included.',
+    photo_url: null,
     created_at: SEEDED_AT,
   },
   {
@@ -68,6 +70,8 @@ const DEMO_CHARGERS: Charger[] = [
     min_price: null,
     pricing_mode: 'fixed',
     availability: true,
+    description: 'Fast 11 kW driveway charger in University Town. Fixed price, no negotiation. Book a slot and charge while you work.',
+    photo_url: null,
     created_at: SEEDED_AT,
   },
   {
@@ -83,6 +87,8 @@ const DEMO_CHARGERS: Charger[] = [
     min_price: null,
     pricing_mode: 'fixed',
     availability: true,
+    description: 'High-power CCS2 DC fast charger in central Saddar. Ideal for a quick top-up during errands. 50 kW output.',
+    photo_url: null,
     created_at: SEEDED_AT,
   },
   {
@@ -98,6 +104,8 @@ const DEMO_CHARGERS: Charger[] = [
     min_price: 50,
     pricing_mode: 'negotiable',
     availability: true,
+    description: 'Premium villa charger in DHA with 22 kW output. Negotiable pricing — make an offer and we will work something out.',
+    photo_url: null,
     created_at: SEEDED_AT,
   },
   {
@@ -113,6 +121,8 @@ const DEMO_CHARGERS: Charger[] = [
     min_price: 52,
     pricing_mode: 'negotiable',
     availability: true,
+    description: 'Convenient CHAdeMO charger near Kohat Road, perfect for intercity travelers stopping on the Ring Road. Negotiable rates.',
+    photo_url: null,
     created_at: SEEDED_AT,
   },
 ];

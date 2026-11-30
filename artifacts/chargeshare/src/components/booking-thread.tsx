@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DriverBookingActions } from '@/components/driver-booking-actions';
 import { Input } from '@/components/ui/input';
+import { AiNegotiationCoach } from '@/components/ai-negotiation-coach';
 import { findVisibleBookingConflict } from '@/lib/booking-utils';
 import { dataService } from '@/services/dataService';
 import { isDataServiceError } from '@/services/errors';
@@ -274,6 +275,15 @@ export function BookingThread({
           </ol>
 
           {actionError && <div role="alert" className="mt-4 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive" data-testid="error-booking-action">{actionError}</div>}
+
+          <AiNegotiationCoach
+            charger={charger}
+            booking={booking}
+            offers={sortedOffers}
+            viewer={viewer}
+            driverProfile={driverProfile}
+            ownerProfile={ownerProfile}
+          />
 
           {canStartNegotiation && (
             <form onSubmit={(event) => void createCounter(event, true)} className="mt-4 grid gap-3 rounded-lg border border-border bg-background/50 p-4 sm:grid-cols-[1fr_auto] sm:items-end" data-testid="form-opening-offer-recovery">

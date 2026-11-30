@@ -180,6 +180,8 @@ function chargerFields(input: NewCharger | ChargerPatch): ChargerPatch {
   if (input.min_price !== undefined) fields.min_price = input.min_price;
   if (input.pricing_mode !== undefined) fields.pricing_mode = input.pricing_mode;
   if (input.availability !== undefined) fields.availability = input.availability;
+  if (input.description !== undefined) fields.description = input.description;
+  if (input.photo_url !== undefined) fields.photo_url = input.photo_url;
   return fields;
 }
 
@@ -322,6 +324,8 @@ export function createDemoDataService(): DataService {
           min_price: null,
           pricing_mode: 'fixed',
           availability: true,
+          description: input.description ?? null,
+          photo_url: input.photo_url ?? null,
           created_at: now(),
           ...chargerFields(input),
         });

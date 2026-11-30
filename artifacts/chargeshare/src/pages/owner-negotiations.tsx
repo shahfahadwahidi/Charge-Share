@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ArrowUpRight, CalendarClock, Handshake, MapPin, MessageSquareText, RefreshCw } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/page-header';
 import { useAuth } from '@/context/AuthContext';
+import { useNegotiationsSubscription } from '@/hooks/use-booking-subscription';
 import { dataService } from '@/services/dataService';
 import { isDataServiceError } from '@/services/errors';
 import type { Booking, Charger, Offer, Profile } from '@/types/database';
@@ -60,6 +61,9 @@ export default function OwnerNegotiationsPage() {
     return () => { active = false; };
   }, [profile?.id, reload]);
 
+  const handleRefresh = useCallback(() => setReload((v) => v + 1), []);
+  const { isLive } = useNegotiationsSubscription(handleRefresh);
+
   return (
     <div className="grid gap-7">
       <PageHeader
@@ -67,7 +71,20 @@ export default function OwnerNegotiationsPage() {
         title="Booking requests"
         description="Review driver times and respond to each current offer in its booking thread."
         docTitle="Negotiations"
-        actions={<Button variant="outline" onClick={() => setReload((value) => value + 1)} disabled={loading} data-testid="button-refresh-negotiations"><RefreshCw className={loading ? 'animate-spin' : ''} />Refresh</Button>}
+        actions={
+          <div className="flex items-center gap-3">
+            {isLive && (
+              <span className="flex items-center gap-1.5 text-xs text-emerald-400" title="Live updates active" data-testid="indicator-live-negotiations">
+                <span className="relative flex h-2 w-2">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+                </span>
+                Live
+              </span>
+            )}
+            <Button variant="outline" onClick={handleRefresh} disabled={loading} data-testid="button-refresh-negotiations"><RefreshCw className={loading ? 'animate-spin' : ''} />Refresh</Button>
+          </div>
+        }
       />
       <div className="flex gap-3 rounded-lg border border-primary/20 bg-primary/[0.06] p-3 text-xs leading-relaxed text-muted-foreground" data-testid="notice-negotiation-guardrails">
         <Handshake className="mt-0.5 h-4 w-4 shrink-0 text-primary" />

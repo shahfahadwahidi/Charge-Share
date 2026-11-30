@@ -216,6 +216,26 @@
   border: 0;
   background: transparent;
 }
+/* Cluster badge */
+.cs-leaflet-cluster {
+  background: transparent !important;
+  border: 0 !important;
+}
+.cs-cluster-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #1EC896;
+  color: #0F1111;
+  font-size: 13px;
+  font-weight: 700;
+  font-family: ui-monospace, monospace;
+  box-shadow: 0 2px 10px rgb(30 200 150 / 40%), 0 0 0 4px rgb(30 200 150 / 15%);
+}
+
 .cs-map-marker {
   display: block;
   width: 36px;

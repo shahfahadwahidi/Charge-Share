@@ -44,6 +44,8 @@ function chargerColumns(input: NewCharger | ChargerPatch): TablesUpdate<'charger
   if (input.min_price !== undefined) columns.min_price = input.min_price;
   if (input.pricing_mode !== undefined) columns.pricing_mode = input.pricing_mode;
   if (input.availability !== undefined) columns.availability = input.availability;
+  if (input.description !== undefined) columns.description = input.description;
+  if (input.photo_url !== undefined) columns.photo_url = input.photo_url;
   return columns;
 }
 
@@ -194,6 +196,8 @@ export function createSupabaseDataService(client: ChargeShareSupabaseClient): Da
             min_price: input.min_price ?? null,
             pricing_mode: input.pricing_mode ?? 'fixed',
             availability: input.availability ?? true,
+            description: input.description ?? null,
+            photo_url: input.photo_url ?? null,
           })
           .select()
           .single();

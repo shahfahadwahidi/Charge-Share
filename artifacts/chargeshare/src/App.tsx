@@ -20,6 +20,7 @@ import OwnerEarningsPage from '@/pages/owner-earnings';
 import ProfilePage from '@/pages/profile';
 import NotFound from '@/pages/not-found';
 import ChargerDetailPage from '@/pages/charger-detail';
+import { AiChatWidget } from '@/components/ai-chat-widget';
 
 function Safe({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
@@ -68,6 +69,7 @@ function App() {
         <AppViewProvider>
           <AuthProvider>
             <AppRoutes />
+            <AiChatWidget />
           </AuthProvider>
         </AppViewProvider>
       </BrowserRouter>

@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, RefreshCw } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { BookingThread } from '@/components/booking-thread';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/page-header';
 import { useAuth } from '@/context/AuthContext';
+import { useBookingSubscription } from '@/hooks/use-booking-subscription';
 import { dataService } from '@/services/dataService';
 import { isDataServiceError } from '@/services/errors';
 import type { Booking, Charger, Offer, Profile } from '@/types/database';
@@ -70,6 +71,9 @@ export default function BookingDetailPage() {
     return () => { active = false; };
   }, [id, profile?.id, reload]);
 
+  const handleRefresh = useCallback(() => setReload((v) => v + 1), []);
+  const { isLive } = useBookingSubscription(id, handleRefresh);
+
   if (isInitialLoading) return (
     <div className="grid gap-6" aria-label="Loading booking" data-testid="loading-booking">
       <div className="h-4 w-24 animate-pulse rounded bg-muted" />
@@ -101,7 +105,20 @@ export default function BookingDetailPage() {
         title="Booking conversation"
         description="Review the time request and respond to offers in this thread."
         docTitle={`Booking · ${charger.name}`}
-        actions={loading ? <span role="status" className="text-xs text-muted-foreground" data-testid="status-booking-refresh">Refreshing…</span> : undefined}
+        actions={
+          <div className="flex items-center gap-3">
+            {isLive && (
+              <span className="flex items-center gap-1.5 text-xs text-emerald-400" title="Live updates active" data-testid="indicator-live">
+                <span className="relative flex h-2 w-2">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+                </span>
+                Live
+              </span>
+            )}
+            {loading && <span role="status" className="text-xs text-muted-foreground" data-testid="status-booking-refresh">Refreshing…</span>}
+          </div>
+        }
       />
       {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive" data-testid="error-booking-refresh">{error}</p>}
       <BookingThread
@@ -111,7 +128,7 @@ export default function BookingDetailPage() {
         viewer={profile!}
         driverProfile={driverProfile}
         ownerProfile={ownerProfile}
-        onRefresh={() => setReload((value) => value + 1)}
+        onRefresh={handleRefresh}
       />
     </div>
   );

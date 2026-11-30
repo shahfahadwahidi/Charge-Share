@@ -87,6 +87,10 @@ export type Database = {
           min_price: number | null;
           pricing_mode: PricingMode;
           availability: boolean;
+          /** Owner-written or AI-generated listing description. */
+          description: string | null;
+          /** URL of the charger photo stored in Supabase Storage. */
+          photo_url: string | null;
           created_at: string;
         };
         Insert: {
@@ -102,6 +106,8 @@ export type Database = {
           min_price?: number | null;
           pricing_mode?: PricingMode;
           availability?: boolean;
+          description?: string | null;
+          photo_url?: string | null;
           created_at?: string;
         };
         Update: {
@@ -117,8 +123,11 @@ export type Database = {
           min_price?: number | null;
           pricing_mode?: PricingMode;
           availability?: boolean;
+          description?: string | null;
+          photo_url?: string | null;
           created_at?: string;
         };
+
         Relationships: [
           {
             foreignKeyName: 'chargers_owner_id_fkey';

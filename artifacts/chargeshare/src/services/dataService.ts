@@ -81,6 +81,8 @@ export interface NewCharger {
   min_price?: number | null;
   pricing_mode?: PricingMode;
   availability?: boolean;
+  description?: string | null;
+  photo_url?: string | null;
 }
 
 export type ChargerPatch = Partial<NewCharger>;
